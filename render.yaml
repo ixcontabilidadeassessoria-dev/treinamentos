@@ -1,0 +1,26 @@
+# Deploy no Render (render.com): "New > Blueprint" apontando para o repositório.
+services:
+  - type: web
+    name: plataforma-treinamentos
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --preload --workers 2 --threads 4 --bind 0.0.0.0:$PORT
+    healthCheckPath: /saude
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HTTPS
+        value: "1"
+      - key: APP_NAME
+        value: IX Treinamentos
+      - key: DATABASE_URL
+        fromDatabase:
+          name: treinamentos-db
+          property: connectionString
+
+databases:
+  - name: treinamentos-db
+    plan: basic-256mb
