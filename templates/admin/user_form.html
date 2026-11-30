@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ user.name if user else 'Novo usuário' }} · {{ APP_NAME }}{% endblock %}
+{% block content %}
+{% set f = request.form if request.method == 'POST' else {} %}
+<div class="pagehead">
+  <div><a class="small" href="{{ url_for('admin_users') }}">← Usuários</a>
+    <h1>{{ user.name if user else 'Novo usuário' }}</h1></div>
+</div>
+<div class="card" style="max-width:720px">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row2">
+      <div class="field"><label>Nome</label><input type="text" name="name" required value="{{ f.get('name', user.name if user else '') }}"></div>
+      <div class="field"><label>E-mail (login)</label><input type="email" name="email" required value="{{ f.get('email', user.email if user else '') }}"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Perfil</label>
+        {% set cur = f.get('role', user.role if user else 'cliente') %}
+        <select name="role" {{ 'disabled' if user and user.id == current_user.id }}>
+          {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if cur == k }}>{{ v }}</option>{% endfor %}
+        </select>
+        <div class="hint">Cliente e Colaborador veem os cursos do seu público. Administrador gerencia tudo.</div></div>
+      <div class="field"><label>Empresa</label><input type="text" name="company" placeholder="Ex.: empresa do cliente ou setor" value="{{ f.get('company', user.company if user else '') }}"></div>
+    </div>
+    {% if user %}
+      {% if user.id != current_user.id %}
+      <div class="field"><label class="check"><input type="checkbox" name="active" {{ 'checked' if user.active }}> Acesso ativo</label></div>
+      {% endif %}
+      <div class="field"><label class="check"><input type="checkbox" name="reset_password"> Gerar uma nova senha</label></div>
+    {% else %}
+      <div class="field"><label>Senha</label><input type="text" name="password" placeholder="Deixe em branco para gerar automaticamente">
+        <div class="hint">A senha aparece na próxima tela para você enviar à pessoa.</div></div>
+    {% endif %}
+    <button class="btn">{{ 'Salvar' if user else 'Criar usuário' }}</button>
+  </form>
+</div>
+{% endblock %}

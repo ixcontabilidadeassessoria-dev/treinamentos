@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Nova aula' if new else lesson.title }} · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <a class="small" href="{{ url_for('admin_course_edit', course_id=course.id) }}#estrutura">← {{ course.title }}</a>
+    <h1>{{ 'Nova aula' if new else lesson.title }}</h1>
+  </div>
+  {% if not new %}<a class="btn ghost" href="{{ url_for('lesson_view', lesson_id=lesson.id) }}">Visualizar</a>{% endif %}
+</div>
+<div class="card" style="max-width:820px">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label>Título da aula</label><input type="text" name="title" required value="{{ lesson.title or '' }}"></div>
+    <div class="row2">
+      <div class="field"><label>Módulo</label>
+        <select name="module_id">
+          {% for m in course.modules %}<option value="{{ m.id }}" {{ 'selected' if m.id == (lesson.module_id or module.id) }}>{{ m.title }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>Duração (minutos)</label><input type="number" min="0" name="duration_min" value="{{ lesson.duration_min or '' }}"></div>
+    </div>
+    <div class="field"><label>Link do vídeo</label>
+      <input type="url" name="video_url" placeholder="https://www.youtube.com/watch?v=..." value="{{ lesson.video_url or '' }}">
+      <div class="hint">Aceita YouTube (pode ser "não listado"), Vimeo ou o link de incorporação (embed) do Panda Video.</div></div>
+    <div class="field"><label>Texto da aula</label>
+      <textarea name="content" rows="6" placeholder="Explicação, passo a passo, observações...">{{ lesson.content or '' }}</textarea></div>
+    <div class="row2">
+      <div class="field"><label>Link do material de apoio</label>
+        <input type="url" name="attachment_url" placeholder="https://drive.google.com/..." value="{{ lesson.attachment_url or '' }}">
+        <div class="hint">PDF, planilha etc. (Google Drive, OneDrive, Dropbox).</div></div>
+      <div class="field"><label>Nome do material</label>
+        <input type="text" name="attachment_name" placeholder="Ex.: Manual em PDF" value="{{ lesson.attachment_name or '' }}"></div>
+    </div>
+    <div class="actions">
+      <button class="btn">{{ 'Criar aula' if new else 'Salvar' }}</button>
+      {% if new %}<button class="btn ghost" name="another" value="1">Criar e adicionar outra</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

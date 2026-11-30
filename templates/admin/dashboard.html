@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Painel · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Painel</h1><p class="muted" style="margin:0">Resumo dos últimos 30 dias</p></div>
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('admin_users_import') }}">Importar alunos</a>
+    <a class="btn" href="{{ url_for('admin_course_new') }}">+ Novo curso</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ seconds_30|tempo }}</div><div class="l">Tempo de treinamento</div></div>
+  <div class="stat"><div class="v">{{ active_30 }}</div><div class="l">Pessoas que estudaram</div></div>
+  <div class="stat"><div class="v">{{ counts.cliente }}</div><div class="l">Clientes ativos</div></div>
+  <div class="stat"><div class="v">{{ counts.colaborador }}</div><div class="l">Colaboradores ativos</div></div>
+  <div class="stat"><div class="v">{{ courses }}</div><div class="l">Cursos</div></div>
+</div>
+<div class="card">
+  <h2>Atividade recente</h2>
+  {% if recent %}
+  <div class="table-wrap"><table>
+    <tr><th>Pessoa</th><th>Aula</th><th>Curso</th><th class="num">Tempo na aula</th><th>Status</th><th>Último acesso</th></tr>
+    {% for p in recent %}
+    <tr>
+      <td><a href="{{ url_for('admin_report_user', user_id=p.user.id) }}">{{ p.user.name }}</a><div class="muted small">{{ p.user.company or p.user.role_label }}</div></td>
+      <td>{{ p.lesson.title }}</td>
+      <td>{{ p.lesson.course.title }}</td>
+      <td class="num">{{ p.seconds|tempo }}</td>
+      <td>{% if p.completed %}<span class="tag ok">Concluída</span>{% else %}<span class="tag">Em andamento</span>{% endif %}</td>
+      <td>{{ p.last_seen|datahora }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <div class="empty">Ninguém assistiu aulas ainda. Crie um curso e cadastre os alunos para começar.</div>
+  {% endif %}
+</div>
+{% endblock %}

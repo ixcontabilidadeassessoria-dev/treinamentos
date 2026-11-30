@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth"><div class="card" style="text-align:center">
+  <h1>{{ code }}</h1><p class="muted">{{ msg }}</p>
+  <a class="btn" href="{{ url_for('index') }}">Voltar ao início</a>
+</div></div>
+{% endblock %}

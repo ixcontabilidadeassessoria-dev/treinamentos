@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Novo curso' if new else course.title }} · {{ APP_NAME }}{% endblock %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <a class="small" href="{{ url_for('admin_courses') }}">← Cursos</a>
+    <h1>{{ 'Novo curso' if new else course.title }}</h1>
+  </div>
+  {% if not new %}
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('admin_report_course', course_id=course.id) }}">Relatório</a>
+    <a class="btn ghost" href="{{ url_for('course_view', course_id=course.id) }}">Visualizar como aluno</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Dados do curso</h2>
+  <form method="post">
+    {{ csrf() }}
+    <div class="field"><label>Título</label><input type="text" name="title" required value="{{ course.title or '' }}"></div>
+    <div class="field"><label>Descrição</label><textarea name="description" rows="3" style="min-height:80px">{{ course.description or '' }}</textarea></div>
+    <div class="row2">
+      <div class="field"><label>Quem pode ver</label>
+        <select name="audience">
+          {% for k, v in AUDIENCES.items() %}<option value="{{ k }}" {{ 'selected' if course.audience == k }}>{{ v }}</option>{% endfor %}
+        </select>
+        <div class="hint">Clientes, colaboradores ou ambos.</div></div>
+      <div class="field"><label>&nbsp;</label>
+        <label class="check"><input type="checkbox" name="published" {{ 'checked' if course.published }}> Publicado (visível para os alunos)</label></div>
+    </div>
+    <button class="btn">{{ 'Criar curso' if new else 'Salvar' }}</button>
+  </form>
+</div>
+
+{% if not new %}
+<div class="card" id="estrutura">
+  <div class="pagehead" style="margin-bottom:14px"><h2 style="margin:0">Módulos e aulas</h2></div>
+  {% for m in course.modules %}
+  <div class="module">
+    <div class="module-head">
+      <form method="post" action="{{ url_for('admin_module_rename', module_id=m.id) }}" class="actions" style="flex:1">
+        {{ csrf() }}
+        <input type="text" name="title" value="{{ m.title }}" style="max-width:360px;font-weight:700">
+        <button class="btn ghost sm">Renomear</button>
+      </form>
+      <div class="actions">
+        <form class="inline" method="post" action="{{ url_for('admin_module_move', module_id=m.id, direction='up') }}">{{ csrf() }}<button class="btn ghost icon" title="Subir">▲</button></form>
+        <form class="inline" method="post" action="{{ url_for('admin_module_move', module_id=m.id, direction='down') }}">{{ csrf() }}<button class="btn ghost icon" title="Descer">▼</button></form>
+        <form class="inline" method="post" action="{{ url_for('admin_module_delete', module_id=m.id) }}" onsubmit="return confirm('Excluir o módulo e todas as suas aulas?')">{{ csrf() }}<button class="btn danger sm">Excluir</button></form>
+      </div>
+    </div>
+    {% for l in m.lessons %}
+    <div class="lesson-row">
+      <span class="muted small" style="width:22px">{{ loop.index }}</span>
+      <span class="t"><a href="{{ url_for('admin_lesson_edit', lesson_id=l.id) }}">{{ l.title }}</a>
+        <span class="muted small">{% if l.video_url %} · vídeo{% endif %}{% if l.attachment_url %} · material{% endif %}{% if l.duration_min %} · {{ l.duration_min }} min{% endif %}</span></span>
+      <div class="actions">
+        <form class="inline" method="post" action="{{ url_for('admin_lesson_move', lesson_id=l.id, direction='up') }}">{{ csrf() }}<button class="btn ghost icon" title="Subir">▲</button></form>
+        <form class="inline" method="post" action="{{ url_for('admin_lesson_move', lesson_id=l.id, direction='down') }}">{{ csrf() }}<button class="btn ghost icon" title="Descer">▼</button></form>
+        <a class="btn ghost sm" href="{{ url_for('admin_lesson_edit', lesson_id=l.id) }}">Editar</a>
+        <form class="inline" method="post" action="{{ url_for('admin_lesson_delete', lesson_id=l.id) }}" onsubmit="return confirm('Excluir esta aula?')">{{ csrf() }}<button class="btn danger sm">Excluir</button></form>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="lesson-row"><a class="btn sm" href="{{ url_for('admin_lesson_new', module_id=m.id) }}">+ Adicionar aula</a></div>
+  </div>
+  {% endfor %}
+  <form method="post" action="{{ url_for('admin_module_add', course_id=course.id) }}" class="actions">
+    {{ csrf() }}
+    <input type="text" name="title" placeholder="Nome do novo módulo" style="max-width:360px">
+    <button class="btn ghost">+ Adicionar módulo</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Excluir curso</h2>
+  <p class="muted">Apaga o curso, as aulas e todo o histórico de progresso dos alunos neste curso.</p>
+  <form method="post" action="{{ url_for('admin_course_delete', course_id=course.id) }}" onsubmit="return confirm('Excluir o curso definitivamente? Isso não pode ser desfeito.')">
+    {{ csrf() }}<button class="btn danger">Excluir curso</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

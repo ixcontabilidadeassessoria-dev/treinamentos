@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ u.name }} · Relatório · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><a class="small" href="{{ url_for('admin_reports') }}">← Relatórios</a>
+    <h1>{{ u.name }}</h1>
+    <p class="muted" style="margin:0">{{ u.role_label }}{% if u.company %} · {{ u.company }}{% endif %} · {{ u.email }} · último login {{ u.last_login|datahora }}</p></div>
+  <a class="btn ghost" href="{{ url_for('admin_user_edit', user_id=u.id) }}">Editar usuário</a>
+</div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ data|sum(attribute='1.seconds')|tempo }}</div><div class="l">Tempo total de estudo</div></div>
+  <div class="stat"><div class="v">{{ data|selectattr('1.pct', 'equalto', 100)|list|length }} / {{ data|length }}</div><div class="l">Cursos concluídos</div></div>
+</div>
+{% for c, s in data %}
+<div class="module">
+  <div class="module-head">
+    <span class="t">{{ c.title }}</span>
+    <span class="muted small">{{ s.seconds|tempo }} · último acesso {{ s.last|datahora }}</span>
+    <div class="bar-row" style="width:200px"><div class="bar"><span style="width:{{ s.pct }}%"></span></div>{{ s.pct }}%</div>
+  </div>
+  {% for l in c.lessons %}{% set p = s.map.get(l.id) %}
+  <div class="lesson-row">
+    <span class="dot {{ 'done' if p and p.completed }}">{{ '✓' if p and p.completed }}</span>
+    <span class="t">{{ l.title }}</span>
+    <span class="muted small">{% if p %}{{ p.seconds|tempo }}{% if p.completed %} · concluída {{ p.completed_at|datahora }}{% endif %}{% else %}não acessou{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">Nenhum curso publicado para este perfil.</div>
+{% endfor %}
+{% endblock %}

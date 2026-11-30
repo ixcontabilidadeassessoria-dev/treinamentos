@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Cursos · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Cursos</h1></div>
+  <a class="btn" href="{{ url_for('admin_course_new') }}">+ Novo curso</a>
+</div>
+<div class="card">
+  {% if courses %}
+  <div class="table-wrap"><table>
+    <tr><th>Curso</th><th>Público</th><th class="num">Aulas</th><th>Situação</th><th></th></tr>
+    {% for c in courses %}
+    <tr>
+      <td><a href="{{ url_for('admin_course_edit', course_id=c.id) }}"><strong>{{ c.title }}</strong></a></td>
+      <td><span class="tag brand">{{ c.audience_label }}</span></td>
+      <td class="num">{{ c.lessons|length }}</td>
+      <td>{% if c.published %}<span class="tag ok">Publicado</span>{% else %}<span class="tag off">Rascunho</span>{% endif %}</td>
+      <td class="actions" style="justify-content:flex-end">
+        <a class="btn ghost sm" href="{{ url_for('admin_report_course', course_id=c.id) }}">Relatório</a>
+        <a class="btn ghost sm" href="{{ url_for('course_view', course_id=c.id) }}">Visualizar</a>
+        <a class="btn sm" href="{{ url_for('admin_course_edit', course_id=c.id) }}">Editar</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <div class="empty">Nenhum curso ainda.<br><br><a class="btn" href="{{ url_for('admin_course_new') }}">Criar o primeiro curso</a></div>
+  {% endif %}
+</div>
+{% endblock %}

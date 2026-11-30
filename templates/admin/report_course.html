@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} · Relatório · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><a class="small" href="{{ url_for('admin_reports') }}">← Relatórios</a>
+    <h1>{{ course.title }}</h1>
+    <p class="muted" style="margin:0">Público: {{ course.audience_label }} · {{ course.lessons|length }} aulas</p></div>
+  <a class="btn ghost" href="{{ url_for('admin_report_course', course_id=course.id, formato='csv') }}">Exportar para Excel (CSV)</a>
+</div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ rows|selectattr('1.pct', 'equalto', 100)|list|length }}</div><div class="l">Concluíram</div></div>
+  <div class="stat"><div class="v">{{ rows|selectattr('1.started')|rejectattr('1.pct', 'equalto', 100)|list|length }}</div><div class="l">Em andamento</div></div>
+  <div class="stat"><div class="v">{{ rows|rejectattr('1.started')|list|length }}</div><div class="l">Não começaram</div></div>
+</div>
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <tr><th>Nome</th><th>Empresa</th><th style="width:220px">Progresso</th><th class="num">Tempo</th><th>Último acesso</th></tr>
+    {% for u, s in rows %}
+    <tr>
+      <td><a href="{{ url_for('admin_report_user', user_id=u.id) }}">{{ u.name }}</a><div class="muted small">{{ u.role_label }}</div></td>
+      <td>{{ u.company or '—' }}</td>
+      <td><div class="bar-row"><div class="bar"><span style="width:{{ s.pct }}%"></span></div>{{ s.done }}/{{ s.total }}</div></td>
+      <td class="num">{{ s.seconds|tempo }}</td>
+      <td>{% if s.started %}{{ s.last|datahora }}{% else %}<span class="tag off">Não acessou</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">Nenhum aluno ativo com o perfil deste curso.</div>{% endif %}
+</div>
+{% endblock %}

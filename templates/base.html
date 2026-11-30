@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>:root { --brand: {{ BRAND_COLOR }}; --brand-2: {{ BRAND_COLOR_2 }}; --accent: {{ ACCENT_COLOR }}; }</style>
+</head>
+<body>
+{% block body %}
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo-icon.png') }}" alt="">{{ APP_NAME }}</a>
+    <nav class="nav">
+      {% set ep = request.endpoint or '' %}
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin_dashboard') }}" class="{{ 'on' if ep == 'admin_dashboard' }}">Painel</a>
+        <a href="{{ url_for('admin_courses') }}" class="{{ 'on' if ('course' in ep or 'lesson' in ep or 'module' in ep) and 'report' not in ep }}">Cursos</a>
+        <a href="{{ url_for('admin_users') }}" class="{{ 'on' if 'user' in ep and 'report' not in ep }}">Usuários</a>
+        <a href="{{ url_for('admin_reports') }}" class="{{ 'on' if 'report' in ep }}">Relatórios</a>
+        <a href="{{ url_for('index', ver=1) }}">Ver como aluno</a>
+      {% else %}
+        <a href="{{ url_for('index') }}" class="{{ 'on' if ep == 'index' }}">Meus cursos</a>
+      {% endif %}
+    </nav>
+    <div class="userbox">
+      <a href="{{ url_for('change_password') }}" title="Alterar senha">{{ current_user.name.split(' ')[0] }}</a>
+      <form class="inline" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="linkbtn">Sair</button>
+      </form>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

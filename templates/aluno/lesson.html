@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead" style="margin-bottom:16px">
+  <div>
+    <a class="small" href="{{ url_for('course_view', course_id=course.id) }}">← {{ course.title }}</a>
+    <h1>{{ lesson.title }}</h1>
+    <p class="muted small" style="margin:0">{{ lesson.module.title }}{% if lesson.duration_min %} · {{ lesson.duration_min }} min{% endif %} · seu tempo nesta aula: <span id="mytime">{{ prog.seconds|tempo }}</span></p>
+  </div>
+</div>
+<div class="player-layout">
+  <div>
+    {% if lesson.embed_url %}
+    <div class="video">
+      <iframe src="{{ lesson.embed_url }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="{{ lesson.title }}"></iframe>
+    </div>
+    {% endif %}
+    {% if lesson.content or lesson.attachment_url %}
+    <div class="card" style="margin-top:18px">
+      {% if lesson.content %}<div class="lesson-content">{{ lesson.content }}</div>{% endif %}
+      {% if lesson.attachment_url %}
+      <p style="margin-bottom:0"><a class="btn ghost" href="{{ lesson.attachment_url }}" target="_blank" rel="noopener">📎 {{ lesson.attachment_name or 'Material de apoio' }}</a></p>
+      {% endif %}
+    </div>
+    {% endif %}
+    <div class="nav-lessons">
+      <div>{% if prev_l %}<a class="btn ghost" href="{{ url_for('lesson_view', lesson_id=prev_l.id) }}">← Anterior</a>{% endif %}</div>
+      <form method="post" action="{{ url_for('lesson_complete', lesson_id=lesson.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if prog.completed %}
+          <button class="btn ghost">✓ Concluída (desmarcar)</button>
+          {% if next_l %}<a class="btn" href="{{ url_for('lesson_view', lesson_id=next_l.id) }}">Próxima →</a>{% endif %}
+        {% else %}
+          <button class="btn ok">Concluir aula{% if next_l %} e avançar →{% endif %}</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+  <aside class="card side">
+    <div style="padding:14px 16px 4px">
+      <div class="bar-row"><div class="bar"><span style="width:{{ stats.pct }}%"></span></div>{{ stats.pct }}%</div>
+    </div>
+    {% for m in course.modules if m.lessons %}
+      <div class="module-title">{{ m.title }}</div>
+      {% for l in m.lessons %}{% set p = stats.map.get(l.id) %}
+      <a class="lesson-row {{ 'cur' if l.id == lesson.id }}" href="{{ url_for('lesson_view', lesson_id=l.id) }}">
+        <span class="dot {{ 'done' if p and p.completed }}">{{ '✓' if p and p.completed }}</span>
+        <span class="t">{{ l.title }}</span>
+      </a>
+      {% endfor %}
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Registra o tempo de estudo: a cada {{ heartbeat }}s, se a aba estiver visível, envia um "pulso".
+(function () {
+  const token = document.querySelector('meta[name=csrf-token]').content;
+  const el = document.getElementById('mytime');
+  function fmt(s) { if (s < 60) return s ? '<1min' : '0min'; const m = Math.floor(s / 60), h = Math.floor(m / 60);
+    return h ? h + 'h ' + String(m % 60).padStart(2, '0') + 'min' : m + 'min'; }
+  function beat() {
+    if (document.visibilityState !== 'visible') return;
+    fetch('{{ url_for("heartbeat") }}', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': token},
+      body: JSON.stringify({lesson_id: {{ lesson.id }}})
+    }).then(r => r.ok ? r.json() : null).then(d => { if (d) el.textContent = fmt(d.total); }).catch(() => {});
+  }
+  setInterval(beat, {{ heartbeat }} * 1000);
+})();
+</script>
+{% endblock %}

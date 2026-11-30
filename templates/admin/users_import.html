@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Importar usuários · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><a class="small" href="{{ url_for('admin_users') }}">← Usuários</a><h1>Importar vários usuários</h1></div>
+</div>
+<div class="card" style="max-width:820px">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label>Perfil de todos</label>
+      <select name="role" style="max-width:260px">
+        <option value="cliente">Cliente</option><option value="colaborador">Colaborador</option>
+      </select></div>
+    <div class="field"><label>Uma pessoa por linha: nome; e-mail; empresa</label>
+      <textarea name="lines" rows="10" placeholder="Maria Souza; maria@empresa.com.br; Padaria Bom Pão&#10;João Lima; joao@exemplo.com; Oficina Lima"></textarea>
+      <div class="hint">Pode colar direto do Excel (3 colunas). E-mails já cadastrados são ignorados. Uma senha é gerada para cada pessoa.</div></div>
+    <button class="btn">Importar</button>
+  </form>
+</div>
+{% endblock %}

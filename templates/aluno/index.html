@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Meus cursos · {{ APP_NAME }}{% endblock %}
+{% macro card(c, s) %}
+<a class="course-card" href="{{ url_for('course_view', course_id=c.id) }}">
+  <div class="course-cover">{{ c.title }}</div>
+  <div class="course-body">
+    <p>{{ (c.description or '')|truncate(120) }}</p>
+    {% if not c.published %}<span class="tag off" style="align-self:flex-start">Rascunho (só admin vê)</span>{% endif %}
+    <div class="bar-row"><div class="bar"><span style="width:{{ s.pct }}%"></span></div>
+      {% if s.pct == 100 %}Concluído{% else %}{{ s.done }}/{{ s.total }} aulas{% endif %}</div>
+  </div>
+</a>
+{% endmacro %}
+{% block content %}
+<div class="pagehead"><div><h1>Olá, {{ current_user.name.split(' ')[0] }}!</h1>
+  <p class="muted" style="margin:0">Seus treinamentos disponíveis.</p></div></div>
+
+{% if in_progress and cards|length > in_progress|length %}
+<h2>Continue de onde parou</h2>
+<div class="grid" style="margin-bottom:28px">{% for c, s in in_progress %}{{ card(c, s) }}{% endfor %}</div>
+<h2>Todos os cursos</h2>
+{% endif %}
+{% if cards %}
+<div class="grid">{% for c, s in cards %}{{ card(c, s) }}{% endfor %}</div>
+{% else %}
+<div class="card empty">Ainda não há cursos disponíveis para você. Assim que o escritório publicar, eles aparecem aqui.</div>
+{% endif %}
+{% endblock %}

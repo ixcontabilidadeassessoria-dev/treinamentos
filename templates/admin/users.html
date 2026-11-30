@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Usuários · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Usuários</h1><p class="muted" style="margin:0">{{ users|length }} encontrado(s)</p></div>
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('admin_users_import') }}">Importar vários</a>
+    <a class="btn" href="{{ url_for('admin_user_new') }}">+ Novo usuário</a>
+  </div>
+</div>
+<form class="filters" method="get">
+  <div class="field"><label>Buscar</label><input type="search" name="q" value="{{ term }}" placeholder="Nome, e-mail ou empresa"></div>
+  <div class="field"><label>Perfil</label>
+    <select name="perfil"><option value="">Todos</option>
+      {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if role == k }}>{{ v }}</option>{% endfor %}
+    </select></div>
+  <button class="btn ghost">Filtrar</button>
+</form>
+<div class="card">
+  {% if users %}
+  <div class="table-wrap"><table>
+    <tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Empresa</th><th>Último login</th><th></th></tr>
+    {% for u in users %}
+    <tr>
+      <td><strong>{{ u.name }}</strong> {% if not u.active %}<span class="tag off">Inativo</span>{% endif %}</td>
+      <td>{{ u.email }}</td>
+      <td><span class="tag {{ 'brand' if u.role == 'admin' }}">{{ u.role_label }}</span></td>
+      <td>{{ u.company or '—' }}</td>
+      <td>{{ u.last_login|datahora }}</td>
+      <td class="actions" style="justify-content:flex-end">
+        {% if not u.is_admin %}<a class="btn ghost sm" href="{{ url_for('admin_report_user', user_id=u.id) }}">Progresso</a>{% endif %}
+        <a class="btn sm" href="{{ url_for('admin_user_edit', user_id=u.id) }}">Editar</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">Nenhum usuário encontrado.</div>{% endif %}
+</div>
+{% endblock %}

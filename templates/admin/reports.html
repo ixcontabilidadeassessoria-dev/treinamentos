@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Relatórios · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Relatório de treinamento</h1>
+    <p class="muted" style="margin:0">Tempo de estudo por pessoa de {{ start.strftime('%d/%m/%Y') }} a {{ end.strftime('%d/%m/%Y') }}</p></div>
+  <a class="btn ghost" href="{{ url_for('admin_reports', inicio=start, fim=end, perfil=role, empresa=company, formato='csv') }}">Exportar para Excel (CSV)</a>
+</div>
+<form class="filters" method="get">
+  <div class="field"><label>De</label><input type="date" name="inicio" value="{{ start }}"></div>
+  <div class="field"><label>Até</label><input type="date" name="fim" value="{{ end }}"></div>
+  <div class="field"><label>Perfil</label>
+    <select name="perfil"><option value="">Clientes e colaboradores</option>
+      <option value="cliente" {{ 'selected' if role == 'cliente' }}>Clientes</option>
+      <option value="colaborador" {{ 'selected' if role == 'colaborador' }}>Colaboradores</option></select></div>
+  <div class="field"><label>Empresa</label><input type="text" name="empresa" value="{{ company }}" placeholder="Filtrar por empresa"></div>
+  <button class="btn ghost">Aplicar</button>
+</form>
+<div class="stats">
+  <div class="stat"><div class="v">{{ total|tempo }}</div><div class="l">Tempo total no período</div></div>
+  <div class="stat"><div class="v">{{ rows|selectattr('seconds')|list|length }} / {{ rows|length }}</div><div class="l">Pessoas que estudaram</div></div>
+</div>
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <tr><th>Nome</th><th>Perfil</th><th>Empresa</th><th class="num">Tempo no período</th><th class="num">Aulas concluídas</th><th>Último acesso</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><a href="{{ url_for('admin_report_user', user_id=r.user.id) }}">{{ r.user.name }}</a></td>
+      <td>{{ r.user.role_label }}</td>
+      <td>{{ r.user.company or '—' }}</td>
+      <td class="num"><strong>{{ r.seconds|tempo }}</strong></td>
+      <td class="num">{{ r.done }}</td>
+      <td>{{ r.last|datahora }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">Nenhum aluno cadastrado com esses filtros.</div>{% endif %}
+</div>
+<div class="card">
+  <h2>Por curso</h2>
+  <p class="muted small" style="margin-top:-6px">Veja quem já começou, quem concluiu e quem ainda não acessou cada curso.</p>
+  <div class="actions">
+    {% for c in courses %}<a class="btn ghost sm" href="{{ url_for('admin_report_course', course_id=c.id) }}">{{ c.title }}</a>{% else %}<span class="muted">Nenhum curso.</span>{% endfor %}
+  </div>
+</div>
+{% endblock %}
