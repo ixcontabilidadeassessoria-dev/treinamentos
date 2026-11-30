@@ -1,34 +1,70 @@
 {% extends "base.html" %}
+{% from "aluno/_ui.html" import ring, thumb %}
 {% block title %}{{ course.title }} · {{ APP_NAME }}{% endblock %}
-{% block content %}
-<div class="pagehead">
-  <div style="max-width:720px">
-    <a class="small" href="{{ url_for('index', ver=1) if current_user.is_admin else url_for('index') }}">← Meus cursos</a>
-    <h1>{{ course.title }}</h1>
-    {% if course.description %}<p class="muted" style="margin:.25rem 0 0;white-space:pre-wrap">{{ course.description }}</p>{% endif %}
+
+{% block hero %}
+<section class="hero hero-course">
+  {% if course.cover %}<div class="hero-bg" style="background-image:url('{{ course.cover }}')"></div>{% endif %}
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <a class="hero-back" href="{{ url_for('index', ver=1) if current_user.is_admin else url_for('index') }}">← Meus cursos</a>
+      <h1>{{ course.title }}</h1>
+      {% if course.description %}<p class="hero-sub">{{ course.description }}</p>{% endif %}
+      <div class="hero-meta">
+        <span>🎬 {{ stats.total }} aula{{ 's' if stats.total != 1 }}</span>
+        {% if course.total_minutes %}<span>⏱ {{ course.total_minutes }} min no total</span>{% endif %}
+        {% if stats.seconds %}<span>📚 você estudou {{ stats.seconds|tempo }}</span>{% endif %}
+      </div>
+      <div class="actions" style="margin-top:22px">
+        {% if next_lesson %}
+          <a class="btn btn-play btn-lg" href="{{ url_for('lesson_view', lesson_id=next_lesson.id) }}">▶ {{ 'Continuar: ' ~ next_lesson.title if stats.started else 'Começar o curso' }}</a>
+        {% elif stats.total %}
+          <a class="btn btn-play btn-lg" href="{{ url_for('lesson_view', lesson_id=course.lessons[0].id) }}">↺ Rever desde o início</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-ring">
+      {{ ring(stats.pct, 140, 12, 'concluído' if stats.pct == 100 else stats.done ~ ' de ' ~ stats.total ~ ' aulas', True) }}
+    </div>
   </div>
-  {% if next_lesson %}
-    <a class="btn" href="{{ url_for('lesson_view', lesson_id=next_lesson.id) }}">{{ 'Continuar' if stats.started else 'Começar curso' }} →</a>
-  {% elif stats.total %}
-    <span class="tag ok" style="font-size:.9rem;padding:.4rem .9rem">Curso concluído ✓</span>
-  {% endif %}
+</section>
+{% endblock %}
+
+{% block content %}
+{% if celebrate %}
+<div class="celebrate-banner">
+  <div class="trophy-icon">🏆</div>
+  <div><strong>Parabéns, {{ current_user.name.split(' ')[0] }}! Você concluiu o curso.</strong>
+    <p>Obrigado por dedicar seu tempo. Isso deixa a nossa parceria ainda mais simples e eficiente.</p></div>
+  <a class="btn" href="{{ url_for('index') }}">Ver outros cursos</a>
 </div>
-<div class="card" style="margin-bottom:18px">
-  <div class="bar-row"><div class="bar"><span style="width:{{ stats.pct }}%"></span></div>
-    <strong>{{ stats.pct }}%</strong> · {{ stats.done }} de {{ stats.total }} aulas · {{ stats.seconds|tempo }} de estudo</div>
-</div>
+{% endif %}
+
 {% for m in course.modules if m.lessons %}
-<div class="module">
-  <div class="module-head"><span class="t">{{ m.title }}</span><span class="muted small">{{ m.lessons|length }} aula(s)</span></div>
-  {% for l in m.lessons %}{% set p = stats.map.get(l.id) %}
-  <a class="lesson-row" href="{{ url_for('lesson_view', lesson_id=l.id) }}">
-    <span class="dot {{ 'done' if p and p.completed }}">{{ '✓' if p and p.completed }}</span>
-    <span class="t">{{ l.title }}</span>
-    {% if l.duration_min %}<span class="muted small">{{ l.duration_min }} min</span>{% endif %}
+<div class="module module-pretty">
+  <div class="module-head">
+    <span class="t">{{ m.title }}</span>
+    <span class="muted small">{{ m.lessons|length }} aula{{ 's' if m.lessons|length != 1 }}</span>
+  </div>
+  {% for l in m.lessons %}{% set p = stats.map.get(l.id) %}{% set is_next = next_lesson and l.id == next_lesson.id %}
+  <a class="lrow {{ 'lrow-done' if p and p.completed }} {{ 'lrow-next' if is_next }}" href="{{ url_for('lesson_view', lesson_id=l.id) }}">
+    <span class="lrow-num">{% if p and p.completed %}✓{% else %}{{ course.lessons.index(l) + 1 }}{% endif %}</span>
+    {{ thumb(l, 'thumb-sm') }}
+    <span class="lrow-main">
+      <strong>{{ l.title }}</strong>
+      <span class="muted small">{% if l.duration_min %}{{ l.duration_min }} min{% endif %}{% if l.attachment_url %}{{ ' · ' if l.duration_min }}📎 material de apoio{% endif %}</span>
+    </span>
+    {% if is_next %}<span class="pill pill-next">{{ 'Próxima' if stats.started else 'Comece aqui' }}</span>
+    {% elif p and p.completed %}<span class="pill pill-done">Concluída</span>
+    {% else %}<span class="pill">Assistir</span>{% endif %}
   </a>
   {% endfor %}
 </div>
 {% else %}
 <div class="card empty">Este curso ainda não tem aulas.</div>
 {% endfor %}
+{% endblock %}
+
+{% block scripts %}
+{% if celebrate %}<script>window.addEventListener('load', function () { celebrate({count: 180}); });</script>{% endif %}
 {% endblock %}

@@ -30,6 +30,23 @@
       <div class="field"><label>&nbsp;</label>
         <label class="check"><input type="checkbox" name="published" {{ 'checked' if course.published }}> Publicado (visível para os alunos)</label></div>
     </div>
+    {% set cur = course.cover_image or '' %}
+    {% if cur.startswith('https://') %}{% set sel = 'url' %}{% elif cur in COVERS or cur == 'video' %}{% set sel = cur %}{% else %}{% set sel = (COVERS|list)[(course.id or 0) % (COVERS|length)] %}{% endif %}
+    <div class="field">
+      <label>Capa do curso</label>
+      <div class="cover-picker">
+        {% for k, v in COVERS.items() %}
+        <label class="cover-opt"><input type="radio" name="cover_image" value="{{ k }}" {{ 'checked' if sel == k }}>
+          <img src="{{ url_for('static', filename='capas/' ~ k ~ '.svg') }}" alt=""><span>{{ v }}</span></label>
+        {% endfor %}
+        <label class="cover-opt"><input type="radio" name="cover_image" value="video" {{ 'checked' if sel == 'video' }}>
+          <span class="cover-ph">▶</span><span>Imagem do 1º vídeo</span></label>
+        <label class="cover-opt"><input type="radio" name="cover_image" value="url" {{ 'checked' if sel == 'url' }}>
+          <span class="cover-ph">🔗</span><span>Imagem própria</span></label>
+      </div>
+      <input type="url" name="cover_url" placeholder="Link de uma imagem (https://...), se escolher 'Imagem própria'" value="{{ cur if sel == 'url' else '' }}" style="margin-top:10px">
+      <div class="hint">Para imagem própria, use um link público de imagem (formato paisagem 16:9 fica melhor).</div>
+    </div>
     <button class="btn">{{ 'Criar curso' if new else 'Salvar' }}</button>
   </form>
 </div>

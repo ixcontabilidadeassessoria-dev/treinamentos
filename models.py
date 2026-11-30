@@ -10,6 +10,14 @@ db = SQLAlchemy()
 
 ROLES = {"admin": "Administrador", "colaborador": "Colaborador", "cliente": "Cliente"}
 AUDIENCES = {"cliente": "Clientes", "colaborador": "Colaboradores", "todos": "Todos"}
+COVERS = {
+    "gestao": "Gestão empresarial",
+    "financas": "Finanças",
+    "documentos": "Documentos e rotinas",
+    "sucesso": "Sucesso do cliente",
+    "equipe": "Equipe e pessoas",
+    "fiscal": "Impostos e fiscal",
+}
 
 
 def now():
@@ -53,6 +61,8 @@ class Course(db.Model):
     description = db.Column(db.Text, default="")
     audience = db.Column(db.String(20), nullable=False, default="cliente")
     published = db.Column(db.Boolean, default=False, nullable=False)
+    # capa: "" = automática (tema), uma chave de COVERS, "video" = imagem do 1º vídeo, ou link https de uma imagem
+    cover_image = db.Column(db.String(500), default="")
     created_at = db.Column(db.DateTime, default=now)
     modules = db.relationship(
         "Module", backref="course", order_by="Module.position",
@@ -62,6 +72,22 @@ class Course(db.Model):
     @property
     def lessons(self):
         return [lesson for m in self.modules for lesson in m.lessons]
+
+    @property
+    def cover(self):
+        choice = (self.cover_image or "").strip()
+        if choice.startswith("https://"):
+            return choice
+        if choice == "video":
+            thumb = next((lesson.thumbnail for lesson in self.lessons if lesson.thumbnail), "")
+            if thumb:
+                return thumb
+        key = choice if choice in COVERS else list(COVERS)[(self.id or 0) % len(COVERS)]
+        return f"/static/capas/{key}.svg"
+
+    @property
+    def total_minutes(self):
+        return sum(lesson.duration_min or 0 for lesson in self.lessons)
 
     @property
     def audience_label(self):
@@ -105,6 +131,11 @@ class Lesson(db.Model):
     def embed_url(self):
         return to_embed_url(self.video_url)
 
+    @property
+    def thumbnail(self):
+        vid = youtube_id(self.video_url)
+        return f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""
+
 
 class LessonProgress(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -130,6 +161,23 @@ class StudyTime(db.Model):
     __table_args__ = (db.UniqueConstraint("user_id", "lesson_id", "day"),)
 
 
+def youtube_id(url):
+    url = (url or "").strip()
+    if not url:
+        return None
+    p = urlparse(url)
+    host = re.sub(r"^(www\.|m\.)", "", p.netloc.lower())
+    if host == "youtu.be":
+        return p.path.strip("/").split("/")[0] or None
+    if host.endswith("youtube.com") or host.endswith("youtube-nocookie.com"):
+        if p.path == "/watch":
+            return parse_qs(p.query).get("v", [None])[0]
+        m = re.match(r"^/(embed|shorts|live)/([\w-]+)", p.path)
+        if m:
+            return m.group(2)
+    return None
+
+
 def to_embed_url(url):
     """Converte links do YouTube/Vimeo em links de incorporação. Outros (ex.: Panda Video) passam direto."""
     url = (url or "").strip()
@@ -137,16 +185,7 @@ def to_embed_url(url):
         return ""
     p = urlparse(url)
     host = re.sub(r"^(www\.|m\.)", "", p.netloc.lower())
-    vid = None
-    if host == "youtu.be":
-        vid = p.path.strip("/").split("/")[0]
-    elif host.endswith("youtube.com") or host.endswith("youtube-nocookie.com"):
-        if p.path == "/watch":
-            vid = parse_qs(p.query).get("v", [None])[0]
-        else:
-            m = re.match(r"^/(embed|shorts|live)/([\w-]+)", p.path)
-            if m:
-                vid = m.group(2)
+    vid = youtube_id(url)
     if vid:
         return f"https://www.youtube-nocookie.com/embed/{vid}?rel=0&modestbranding=1"
     if host == "vimeo.com":

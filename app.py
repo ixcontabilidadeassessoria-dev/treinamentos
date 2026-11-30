@@ -13,7 +13,7 @@ from flask_login import (LoginManager, current_user, login_required,
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import func
 
-from models import (AUDIENCES, ROLES, Course, Lesson, LessonProgress, Module,
+from models import (AUDIENCES, COVERS, ROLES, Course, Lesson, LessonProgress, Module,
                     StudyTime, User, db, now)
 
 load_dotenv()
@@ -65,8 +65,22 @@ if os.environ.get("HTTPS") == "1":
     from werkzeug.middleware.proxy_fix import ProxyFix
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
+def upgrade_schema():
+    """Acrescenta colunas novas em bancos já existentes (sem apagar dados)."""
+    from sqlalchemy import inspect, text
+    added = {"course": {"cover_image": "VARCHAR(500) DEFAULT ''"}}
+    insp = inspect(db.engine)
+    for table, cols in added.items():
+        existing = {c["name"] for c in insp.get_columns(table)}
+        for col, ddl in cols.items():
+            if col not in existing:
+                db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
+    db.session.commit()
+
+
 with app.app_context():
     db.create_all()
+    upgrade_schema()
     db.engine.dispose()  # não compartilhar conexões entre processos do gunicorn
 
 
@@ -110,7 +124,7 @@ def fmt_dt(value):
 def inject_globals():
     return {"APP_NAME": app.config["APP_NAME"], "BRAND_COLOR": app.config["BRAND_COLOR"],
             "BRAND_COLOR_2": app.config["BRAND_COLOR_2"], "ACCENT_COLOR": app.config["ACCENT_COLOR"],
-            "ROLES": ROLES, "AUDIENCES": AUDIENCES}
+            "ROLES": ROLES, "AUDIENCES": AUDIENCES, "COVERS": COVERS}
 
 
 def progress_map(user_id, lesson_ids):
@@ -128,8 +142,10 @@ def course_stats(user_id, course):
     total = len(lessons)
     seconds = sum(p.seconds for p in pm.values())
     last = max((p.last_seen for p in pm.values()), default=None)
+    nxt = next((lesson for lesson in lessons
+                if not (pm.get(lesson.id) and pm[lesson.id].completed)), None)
     return {"done": done, "total": total, "pct": round(100 * done / total) if total else 0,
-            "seconds": seconds, "last": last, "started": bool(pm), "map": pm}
+            "seconds": seconds, "last": last, "started": bool(pm), "map": pm, "next": nxt}
 
 
 def get_progress(user_id, lesson_id):
@@ -261,9 +277,19 @@ def index():
         return redirect(url_for("admin_dashboard"))
     courses = [c for c in Course.query.order_by(Course.created_at.desc()).all()
                if c.visible_to(current_user)]
-    cards = [(c, course_stats(current_user.id, c)) for c in courses]
-    in_progress = [x for x in cards if x[1]["started"] and x[1]["pct"] < 100]
-    return render_template("aluno/index.html", cards=cards, in_progress=in_progress)
+    cards = [(c, course_stats(current_user.id, c)) for c in courses if c.lessons]
+    in_progress = sorted([x for x in cards if x[1]["started"] and x[1]["pct"] < 100],
+                         key=lambda x: x[1]["last"] or datetime.min, reverse=True)
+    totals = {
+        "lessons_done": sum(s["done"] for _, s in cards),
+        "lessons_total": sum(s["total"] for _, s in cards),
+        "seconds": sum(s["seconds"] for _, s in cards),
+        "courses_done": sum(1 for _, s in cards if s["pct"] == 100),
+    }
+    totals["pct"] = round(100 * totals["lessons_done"] / totals["lessons_total"]) if totals["lessons_total"] else 0
+    hero = in_progress[0] if in_progress else next(((c, s) for c, s in cards if s["pct"] < 100), None)
+    return render_template("aluno/index.html", cards=cards, in_progress=in_progress,
+                           totals=totals, hero=hero)
 
 
 @app.route("/curso/<int:course_id>")
@@ -273,9 +299,8 @@ def course_view(course_id):
     if not course.visible_to(current_user):
         abort(404)
     stats = course_stats(current_user.id, course)
-    next_lesson = next((lesson for lesson in course.lessons
-                        if not (stats["map"].get(lesson.id) and stats["map"][lesson.id].completed)), None)
-    return render_template("aluno/course.html", course=course, stats=stats, next_lesson=next_lesson)
+    return render_template("aluno/course.html", course=course, stats=stats, next_lesson=stats["next"],
+                           celebrate=request.args.get("concluido") == "1" and stats["pct"] == 100)
 
 
 @app.route("/aula/<int:lesson_id>")
@@ -294,7 +319,8 @@ def lesson_view(lesson_id):
     db.session.commit()
     stats = course_stats(current_user.id, course)
     return render_template("aluno/lesson.html", lesson=lesson, course=course, prog=prog,
-                           prev_l=prev_l, next_l=next_l, stats=stats,
+                           prev_l=prev_l, next_l=next_l, stats=stats, idx=idx + 1,
+                           just_done=request.args.get("feito") == "1",
                            heartbeat=HEARTBEAT_SECONDS)
 
 
@@ -311,10 +337,11 @@ def lesson_complete(lesson_id):
     if prog.completed:
         lessons = lesson.course.lessons
         idx = lessons.index(lesson)
-        if idx + 1 < len(lessons):
-            return redirect(url_for("lesson_view", lesson_id=lessons[idx + 1].id))
-        flash("Parabéns! Você concluiu a última aula do curso.", "ok")
-        return redirect(url_for("course_view", course_id=lesson.course.id))
+        stats = course_stats(current_user.id, lesson.course)
+        if stats["pct"] == 100:
+            return redirect(url_for("course_view", course_id=lesson.course.id, concluido=1))
+        target = lessons[idx + 1] if idx + 1 < len(lessons) else stats["next"]
+        return redirect(url_for("lesson_view", lesson_id=target.id, feito=1))
     return redirect(url_for("lesson_view", lesson_id=lesson.id))
 
 
@@ -376,6 +403,12 @@ def _course_from_form(course):
     course.description = request.form.get("description", "").strip()
     course.audience = request.form.get("audience") if request.form.get("audience") in AUDIENCES else "cliente"
     course.published = bool(request.form.get("published"))
+    cover = request.form.get("cover_image", "").strip()
+    custom = request.form.get("cover_url", "").strip()
+    if cover == "url" and custom.startswith("https://"):
+        course.cover_image = custom[:500]
+    elif cover in COVERS or cover in ("video", ""):
+        course.cover_image = cover
     return bool(course.title)
 
 

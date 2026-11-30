@@ -1,13 +1,17 @@
 {% extends "base.html" %}
+{% from "aluno/_ui.html" import ring, thumb %}
 {% block title %}{{ lesson.title }} · {{ APP_NAME }}{% endblock %}
 {% block content %}
-<div class="pagehead" style="margin-bottom:16px">
-  <div>
-    <a class="small" href="{{ url_for('course_view', course_id=course.id) }}">← {{ course.title }}</a>
-    <h1>{{ lesson.title }}</h1>
-    <p class="muted small" style="margin:0">{{ lesson.module.title }}{% if lesson.duration_min %} · {{ lesson.duration_min }} min{% endif %} · seu tempo nesta aula: <span id="mytime">{{ prog.seconds|tempo }}</span></p>
+<div class="lesson-head">
+  <a class="small" href="{{ url_for('course_view', course_id=course.id) }}">← {{ course.title }}</a>
+  <div class="lesson-title-row">
+    <span class="pill pill-next">Aula {{ idx }} de {{ stats.total }}</span>
+    {% if prog.completed %}<span class="pill pill-done">✓ Concluída</span>{% endif %}
   </div>
+  <h1>{{ lesson.title }}</h1>
+  <p class="muted small" style="margin:0">{{ lesson.module.title }}{% if lesson.duration_min %} · {{ lesson.duration_min }} min{% endif %} · seu tempo nesta aula: <span id="mytime">{{ prog.seconds|tempo }}</span></p>
 </div>
+
 <div class="player-layout">
   <div>
     {% if lesson.embed_url %}
@@ -15,30 +19,41 @@
       <iframe src="{{ lesson.embed_url }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="{{ lesson.title }}"></iframe>
     </div>
     {% endif %}
+
+    <div class="done-bar">
+      <div>{% if prog.completed %}<strong>Aula concluída 👏</strong><span class="muted small">Você pode rever quando quiser.</span>
+        {% else %}<strong>Terminou de assistir?</strong><span class="muted small">Marque como concluída para avançar no curso.</span>{% endif %}</div>
+      <form method="post" action="{{ url_for('lesson_complete', lesson_id=lesson.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if prog.completed %}<button class="btn ghost sm">Desmarcar</button>
+        {% else %}<button class="btn ok btn-lg">✓ Concluir aula{% if next_l %} e avançar{% endif %}</button>{% endif %}
+      </form>
+    </div>
+
     {% if lesson.content or lesson.attachment_url %}
     <div class="card" style="margin-top:18px">
+      <h2 style="font-size:1rem">Sobre esta aula</h2>
       {% if lesson.content %}<div class="lesson-content">{{ lesson.content }}</div>{% endif %}
       {% if lesson.attachment_url %}
-      <p style="margin-bottom:0"><a class="btn ghost" href="{{ lesson.attachment_url }}" target="_blank" rel="noopener">📎 {{ lesson.attachment_name or 'Material de apoio' }}</a></p>
+      <a class="attach" href="{{ lesson.attachment_url }}" target="_blank" rel="noopener">
+        <span class="attach-icon">📎</span><span><strong>{{ lesson.attachment_name or 'Material de apoio' }}</strong><span class="muted small">Abrir em nova aba</span></span>
+      </a>
       {% endif %}
     </div>
     {% endif %}
+
     <div class="nav-lessons">
-      <div>{% if prev_l %}<a class="btn ghost" href="{{ url_for('lesson_view', lesson_id=prev_l.id) }}">← Anterior</a>{% endif %}</div>
-      <form method="post" action="{{ url_for('lesson_complete', lesson_id=lesson.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        {% if prog.completed %}
-          <button class="btn ghost">✓ Concluída (desmarcar)</button>
-          {% if next_l %}<a class="btn" href="{{ url_for('lesson_view', lesson_id=next_l.id) }}">Próxima →</a>{% endif %}
-        {% else %}
-          <button class="btn ok">Concluir aula{% if next_l %} e avançar →{% endif %}</button>
-        {% endif %}
-      </form>
+      {% if prev_l %}<a class="navcard" href="{{ url_for('lesson_view', lesson_id=prev_l.id) }}">
+        <span class="muted small">← Aula anterior</span><strong>{{ prev_l.title }}</strong></a>{% else %}<span></span>{% endif %}
+      {% if next_l %}<a class="navcard navcard-next" href="{{ url_for('lesson_view', lesson_id=next_l.id) }}">
+        {{ thumb(next_l, 'thumb-sm') }}<span><span class="muted small">A seguir →</span><strong>{{ next_l.title }}</strong></span></a>{% endif %}
     </div>
   </div>
+
   <aside class="card side">
-    <div style="padding:14px 16px 4px">
-      <div class="bar-row"><div class="bar"><span style="width:{{ stats.pct }}%"></span></div>{{ stats.pct }}%</div>
+    <div class="side-head">
+      {{ ring(stats.pct, 64, 7) }}
+      <div><strong>Seu progresso</strong><span class="muted small">{{ stats.done }} de {{ stats.total }} aulas{% if stats.total - stats.done > 0 %} · faltam {{ stats.total - stats.done }}{% endif %}</span></div>
     </div>
     {% for m in course.modules if m.lessons %}
       <div class="module-title">{{ m.title }}</div>
@@ -46,14 +61,28 @@
       <a class="lesson-row {{ 'cur' if l.id == lesson.id }}" href="{{ url_for('lesson_view', lesson_id=l.id) }}">
         <span class="dot {{ 'done' if p and p.completed }}">{{ '✓' if p and p.completed }}</span>
         <span class="t">{{ l.title }}</span>
+        {% if l.duration_min %}<span class="muted small">{{ l.duration_min }}′</span>{% endif %}
       </a>
       {% endfor %}
     {% endfor %}
   </aside>
 </div>
+
+{% if just_done %}
+<div class="toast" id="toast">
+  <span class="toast-icon">🎉</span>
+  <div><strong>Aula concluída!</strong><span>{% if stats.total - stats.done == 1 %}Só falta 1 aula para terminar o curso!{% else %}Faltam {{ stats.total - stats.done }} aulas. Você está indo muito bem!{% endif %}</span></div>
+</div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
+{% if just_done %}
+window.addEventListener('load', function () {
+  celebrate({count: 70});
+  setTimeout(function () { var t = document.getElementById('toast'); if (t) t.classList.add('toast-hide'); }, 4500);
+});
+{% endif %}
 // Registra o tempo de estudo: a cada {{ heartbeat }}s, se a aba estiver visível, envia um "pulso".
 (function () {
   const token = document.querySelector('meta[name=csrf-token]').content;

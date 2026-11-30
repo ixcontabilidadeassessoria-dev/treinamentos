@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3a66"/><stop offset="1" stop-color="#1861a1"/></linearGradient>
+<radialGradient id="r" cx="0.88" cy="0.08" r="0.65"><stop offset="0" stop-color="#d0161a" stop-opacity=".6"/><stop offset="1" stop-color="#d0161a" stop-opacity="0"/></radialGradient>
+<pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#fff" opacity=".09"/></pattern>
+</defs>
+<rect width="640" height="360" fill="url(#g)"/><rect width="640" height="360" fill="url(#r)"/><rect width="640" height="360" fill="url(#d)"/>
+<circle cx="70" cy="330" r="130" fill="#fff" opacity=".04"/><circle cx="600" cy="300" r="90" fill="#fff" opacity=".035"/>
+<rect x="0" y="352" width="640" height="8" fill="#b80d0f"/>
+
+<rect x="250" y="70" width="152" height="205" rx="18" fill="#fff"/>
+<rect x="268" y="88" width="116" height="46" rx="8" fill="#0b3a66"/>
+<text x="374" y="121" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="24" fill="#fff">1.250,00</text>
+<rect x="270" y="150" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="310" y="150" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="350" y="150" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="270" y="186" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="310" y="186" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="350" y="186" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="270" y="222" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="310" y="222" width="32" height="26" rx="6" fill="#d5dee9"/><rect x="350" y="222" width="32" height="26" rx="6" fill="#e8383b"/>
+<circle cx="428" cy="96" r="34" fill="#e8383b" stroke="#fff" stroke-width="5"/>
+<text x="428" y="110" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="38" fill="#fff">%</text>
+<path d="M200 110 L202.5 117.5 L210 120 L202.5 122.5 L200 130 L197.5 122.5 L190 120 L197.5 117.5 Z" fill="#fff" opacity=".7"/><path d="M470 221 L472.25 227.75 L479 230 L472.25 232.25 L470 239 L467.75 232.25 L461 230 L467.75 227.75 Z" fill="#fff" opacity=".6"/>
+</svg>

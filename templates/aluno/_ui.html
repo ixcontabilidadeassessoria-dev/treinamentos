@@ -1,0 +1,41 @@
+{# Componentes visuais da área do aluno #}
+
+{% macro ring(pct, size=96, stroke=9, label=None, light=False) %}
+{% set r = (size - stroke) / 2 %}
+{% set c = 2 * 3.14159 * r %}
+<div class="ring {{ 'ring-light' if light }}" style="width:{{ size }}px;height:{{ size }}px">
+  <svg viewBox="0 0 {{ size }} {{ size }}" width="{{ size }}" height="{{ size }}" aria-hidden="true">
+    <circle class="ring-bg" cx="{{ size/2 }}" cy="{{ size/2 }}" r="{{ r }}" stroke-width="{{ stroke }}"/>
+    <circle class="ring-fg" cx="{{ size/2 }}" cy="{{ size/2 }}" r="{{ r }}" stroke-width="{{ stroke }}"
+      stroke-dasharray="{{ c }}" stroke-dashoffset="{{ c * (1 - pct / 100) }}"
+      transform="rotate(-90 {{ size/2 }} {{ size/2 }})"/>
+  </svg>
+  <div class="ring-text"><strong>{{ pct }}%</strong>{% if label %}<span>{{ label }}</span>{% endif %}</div>
+</div>
+{% endmacro %}
+
+{% macro thumb(lesson, cls='') %}
+<div class="thumb {{ cls }}">
+  {% if lesson and lesson.thumbnail %}<img src="{{ lesson.thumbnail }}" alt="" loading="lazy">{% else %}<div class="thumb-fallback"></div>{% endif %}
+  <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+</div>
+{% endmacro %}
+
+{% macro course_card(c, s) %}
+<a class="ccard" href="{{ url_for('course_view', course_id=c.id) }}">
+  <div class="ccard-cover">
+    {% if c.cover %}<img src="{{ c.cover }}" alt="" loading="lazy">{% else %}<div class="thumb-fallback"></div>{% endif %}
+    <div class="ccard-shade"></div>
+    {% if s.pct == 100 %}<span class="badge badge-done">✓ Concluído</span>
+    {% elif s.started %}<span class="badge badge-going">Em andamento</span>
+    {% else %}<span class="badge badge-new">Novo</span>{% endif %}
+    {% if not c.published %}<span class="badge badge-draft">Rascunho</span>{% endif %}
+  </div>
+  <div class="ccard-body">
+    <h3>{{ c.title }}</h3>
+    <p class="ccard-meta">{{ s.total }} aula{{ 's' if s.total != 1 }}{% if c.total_minutes %} · {{ c.total_minutes }} min{% endif %}</p>
+    <div class="bar-row"><div class="bar"><span style="width:{{ s.pct }}%"></span></div><span>{{ s.pct }}%</span></div>
+    <span class="ccard-cta">{% if s.pct == 100 %}Rever aulas{% elif s.started %}Continuar →{% else %}Começar agora →{% endif %}</span>
+  </div>
+</a>
+{% endmacro %}

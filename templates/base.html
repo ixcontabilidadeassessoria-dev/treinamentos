@@ -35,6 +35,7 @@
     </div>
   </div>
 </header>
+{% block hero %}{% endblock %}
 <main class="wrap">
   {% for cat, msg in get_flashed_messages(with_categories=true) %}
     <div class="flash {{ cat }}">{{ msg }}</div>
@@ -42,6 +43,7 @@
   {% block content %}{% endblock %}
 </main>
 {% endblock %}
+<script src="{{ url_for('static', filename='celebrate.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

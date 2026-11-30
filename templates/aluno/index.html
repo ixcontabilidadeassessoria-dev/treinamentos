@@ -1,28 +1,74 @@
 {% extends "base.html" %}
+{% from "aluno/_ui.html" import ring, thumb, course_card %}
 {% block title %}Meus cursos · {{ APP_NAME }}{% endblock %}
-{% macro card(c, s) %}
-<a class="course-card" href="{{ url_for('course_view', course_id=c.id) }}">
-  <div class="course-cover">{{ c.title }}</div>
-  <div class="course-body">
-    <p>{{ (c.description or '')|truncate(120) }}</p>
-    {% if not c.published %}<span class="tag off" style="align-self:flex-start">Rascunho (só admin vê)</span>{% endif %}
-    <div class="bar-row"><div class="bar"><span style="width:{{ s.pct }}%"></span></div>
-      {% if s.pct == 100 %}Concluído{% else %}{{ s.done }}/{{ s.total }} aulas{% endif %}</div>
-  </div>
-</a>
-{% endmacro %}
-{% block content %}
-<div class="pagehead"><div><h1>Olá, {{ current_user.name.split(' ')[0] }}!</h1>
-  <p class="muted" style="margin:0">Seus treinamentos disponíveis.</p></div></div>
 
-{% if in_progress and cards|length > in_progress|length %}
-<h2>Continue de onde parou</h2>
-<div class="grid" style="margin-bottom:28px">{% for c, s in in_progress %}{{ card(c, s) }}{% endfor %}</div>
-<h2>Todos os cursos</h2>
+{% block hero %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="hero-kicker" id="greet">Olá</p>
+      <h1>{{ current_user.name.split(' ')[0] }}, {% if totals.pct == 100 and totals.lessons_total %}você concluiu tudo! 🏆{% elif totals.lessons_done %}bom ver você de volta!{% else %}seja bem-vindo(a)!{% endif %}</h1>
+      <p class="hero-sub" id="motto">
+        {% if totals.pct == 100 and totals.lessons_total %}Você assistiu a todas as aulas disponíveis. Fique de olho: novos conteúdos aparecem aqui.
+        {% elif totals.pct >= 50 %}Você já passou da metade. Falta pouco para dominar tudo!
+        {% elif totals.lessons_done %}Cada aula deixa a rotina com o escritório mais simples. Bora para a próxima?
+        {% else %}Preparamos aulas curtas e práticas para facilitar o seu dia a dia. Comece pela primeira!{% endif %}
+      </p>
+      <div class="hero-stats">
+        <div class="hstat"><strong>{{ totals.lessons_done }}<small>/{{ totals.lessons_total }}</small></strong><span>aulas concluídas</span></div>
+        <div class="hstat"><strong>{{ totals.seconds|tempo }}</strong><span>de estudo</span></div>
+        <div class="hstat"><strong>{{ totals.courses_done }}</strong><span>curso{{ 's' if totals.courses_done != 1 }} concluído{{ 's' if totals.courses_done != 1 }}</span></div>
+      </div>
+    </div>
+
+    {% if hero %}{% set hc, hs = hero %}
+    <a class="continue-card" href="{{ url_for('lesson_view', lesson_id=hs.next.id) }}">
+      {{ thumb(hs.next, 'thumb-lg') }}
+      <div class="continue-body">
+        <span class="continue-label">{{ 'Continue de onde parou' if hs.started else 'Comece por aqui' }}</span>
+        <strong>{{ hs.next.title }}</strong>
+        <span class="muted small">{{ hc.title }}</span>
+        <div class="bar-row"><div class="bar"><span style="width:{{ hs.pct }}%"></span></div><span>{{ hs.done }}/{{ hs.total }}</span></div>
+        <span class="btn btn-play">▶ {{ 'Continuar aula' if hs.started else 'Assistir agora' }}</span>
+      </div>
+    </a>
+    {% elif totals.lessons_total %}
+    <div class="continue-card trophy">{{ ring(100, 120, 10, 'concluído', True) }}</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+{% if in_progress|length > 1 %}
+<section class="section">
+  <h2 class="section-title">Continue assistindo</h2>
+  <div class="row-scroll">
+    {% for c, s in in_progress %}
+    <a class="mini-continue" href="{{ url_for('lesson_view', lesson_id=s.next.id) }}">
+      {{ thumb(s.next) }}
+      <div><strong>{{ s.next.title }}</strong><span class="muted small">{{ c.title }} · {{ s.pct }}%</span></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
-{% if cards %}
-<div class="grid">{% for c, s in cards %}{{ card(c, s) }}{% endfor %}</div>
-{% else %}
-<div class="card empty">Ainda não há cursos disponíveis para você. Assim que o escritório publicar, eles aparecem aqui.</div>
-{% endif %}
+
+<section class="section">
+  <h2 class="section-title">Seus cursos</h2>
+  {% if cards %}
+  <div class="cgrid">{% for c, s in cards %}{{ course_card(c, s) }}{% endfor %}</div>
+  {% else %}
+  <div class="card empty">Ainda não há cursos disponíveis para você. Assim que o escritório publicar, eles aparecem aqui.</div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var h = new Date().getHours();
+  document.getElementById('greet').textContent = (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + ' 👋';
+})();
+</script>
 {% endblock %}
